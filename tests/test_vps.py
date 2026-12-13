@@ -146,3 +146,53 @@ def test_find_duplicates_nonstandard_alphanumeric():
 def test_find_duplicates_mixed_standard_and_nonstandard():
     ids = ["VPS1005", "ABC123", "VPS1002", "VPS1005", "ABC123", "A", "A"]
     assert algorithms.find_duplicates(ids) == ["A", "ABC123", "VPS1005"]
+
+
+# AI-assisted tests: top_k_heaviest
+def test_top_k_heaviest_official_example():
+    parcels = [
+        ("VPS1001", 2.5),
+        ("VPS1002", 0.8),
+        ("VPS1003", 12),
+        ("VPS1005", 4.2),
+        ("VPS1008", 6.75),
+        ("VPS1011", 9.1),
+        ("VPS1012", 18.4),
+        ("VPS1014", 2),
+        ("VPS1016", 5),
+        ("VPS1013", 12),
+    ]
+    assert algorithms.top_k_heaviest(parcels, 3) == ["VPS1012", "VPS1003", "VPS1013"]
+
+
+def test_top_k_heaviest_zero_k():
+    assert algorithms.top_k_heaviest([("VPS1001", 2.5)], 0) == []
+
+
+def test_top_k_heaviest_negative_k():
+    assert algorithms.top_k_heaviest([("VPS1001", 2.5)], -2) == []
+
+
+def test_top_k_heaviest_empty_list():
+    assert algorithms.top_k_heaviest([], 3) == []
+
+
+def test_top_k_heaviest_k_greater_than_length():
+    parcels = [("VPS1001", 2.5), ("VPS1002", 5.0)]
+    assert algorithms.top_k_heaviest(parcels, 10) == ["VPS1002", "VPS1001"]
+
+
+def test_top_k_heaviest_original_unchanged():
+    parcels = [("VPS1001", 2.5), ("VPS1002", 5.0)]
+    algorithms.top_k_heaviest(parcels, 1)
+    assert parcels == [("VPS1001", 2.5), ("VPS1002", 5.0)]
+
+
+def test_top_k_heaviest_equal_weights_reverse_ids():
+    parcels = [("VPS1010", 5.0), ("VPS1002", 5.0), ("VPS1005", 5.0)]
+    assert algorithms.top_k_heaviest(parcels, 3) == ["VPS1002", "VPS1005", "VPS1010"]
+
+
+def test_top_k_heaviest_tie_at_boundary():
+    parcels = [("VPS1013", 12), ("VPS1012", 18.4), ("VPS1003", 12)]
+    assert algorithms.top_k_heaviest(parcels, 2) == ["VPS1012", "VPS1003"]
