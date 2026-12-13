@@ -136,3 +136,52 @@ def make_parcel(parcel_id, sender, destination, weight_kg, service):
     parcel_class = services[service_name]
 
     return parcel_class(parcel_id, sender, destination, weight_kg)
+# AI-assisted (ChatGPT)
+class Hub:
+    """Manage parcels stored at a courier hub."""
+
+    def __init__(self, name):
+        self.name = name
+        self.parcels = {}
+
+    def add(self, parcel):
+        """Add a parcel while preventing duplicate IDs."""
+        if parcel.parcel_id in self.parcels:
+            raise ValueError(
+                f"Duplicate parcel id: {parcel.parcel_id}"
+            )
+        self.parcels[parcel.parcel_id] = parcel
+
+    def find(self, parcel_id):
+        """Return the matching parcel or None."""
+        return self.parcels.get(parcel_id)
+
+    def parcels_for(self, destination):
+        """Return matching parcels in insertion order."""
+        return [
+            p for p in self.parcels.values()
+            if p.destination == destination
+        ]
+
+    def count_by_status(self):
+        """Count parcels according to their current status."""
+        counts = {}
+
+        for parcel in self.parcels.values():
+            status = parcel.status
+            counts[status] = counts.get(status, 0) + 1
+
+        return counts
+
+    def total_revenue(self):
+        """Calculate revenue excluding returned parcels."""
+        return sum(
+            p.charge() for p in self.parcels.values()
+            if p.status != "RETURNED"
+        )
+
+    def __len__(self):
+        return len(self.parcels)
+
+    def __iter__(self):
+        return iter(self.parcels.values())

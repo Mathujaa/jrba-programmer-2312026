@@ -539,3 +539,53 @@ def test_repr_readable_and_reflects_status():
     assert "BOOKED" in repr(p)
     p.advance()
     assert "IN_TRANSIT" in repr(p)
+
+
+# AI-assisted tests: Hub
+def test_hub_empty():
+    hub = models.Hub("Tiruchirappalli")
+    assert len(hub) == 0
+    assert list(hub) == []
+    assert hub.find("VPS1001") is None
+    assert hub.parcels_for("Madurai") == []
+    assert hub.count_by_status() == {}
+    assert hub.total_revenue() == 0
+
+
+def test_hub_official_example_and_returned_revenue():
+    hub = models.Hub("Tiruchirappalli")
+    p1 = models.make_parcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5, "standard")
+    p2 = models.make_parcel("VPS1002", "Kaveri Textiles", "Thanjavur", 0.8, "express")
+    p3 = models.make_parcel("VPS1003", "Arul Pharma", "Karur", 12, "fragile")
+
+    hub.add(p1)
+    hub.add(p2)
+    hub.add(p3)
+
+    assert len(hub) == 3
+    assert hub.total_revenue() == 495
+    assert list(hub) == [p1, p2, p3]
+    assert hub.find("VPS1002") is p2
+    assert hub.find("VPS9999") is None
+
+    p2.advance()
+    p2.mark_returned()
+    assert hub.total_revenue() == 405
+    assert hub.count_by_status() == {"BOOKED": 2, "RETURNED": 1}
+
+
+def test_hub_duplicate_rejection_and_destination_order():
+    hub = models.Hub("Tiruchirappalli")
+    p1 = models.make_parcel("VPS1001", "Sender A", "Madurai", 2.0, "standard")
+    p2 = models.make_parcel("VPS1002", "Sender B", "Karur", 1.0, "express")
+    p3 = models.make_parcel("VPS1003", "Sender C", "Madurai", 3.0, "fragile")
+    hub.add(p1)
+    hub.add(p2)
+    hub.add(p3)
+
+    dup = models.make_parcel("VPS1002", "Other", "Dindigul", 5.0, "standard")
+    with pytest.raises(ValueError, match="Duplicate parcel id: VPS1002"):
+        hub.add(dup)
+
+    assert hub.find("VPS1002") is p2
+    assert hub.parcels_for("Madurai") == [p1, p3]
