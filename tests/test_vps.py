@@ -767,3 +767,10 @@ def test_route_cli_custom_roads(capsys, tmp_path):
     out = capsys.readouterr().out.strip()
     assert code == 0
     assert out == "A -> B -> C (25 km)"
+
+
+# AI-assisted tests: billing round_up_kg
+def test_round_up_kg_regression():
+    assert billing.round_up_kg(4.01) == 5
+    assert billing.round_up_kg(0.2) == 1
+    assert billing.round_up_kg(4) == 4
