@@ -4,7 +4,8 @@ from models import Hub, make_parcel
 import argparse
 import sys
 from collections import Counter
-
+import json
+from pathlib import Path
 def load_bookings(path):
     """Load valid bookings and collect rejected rows."""
     hub = Hub("Vaigai Parcel Service")
@@ -61,6 +62,25 @@ def summary_command(path):
         f"standard={counts['standard']}"
     )
 # AI-assisted (ChatGPT)
+def export_command(path, output):
+    """Export valid parcels and rejected rows to JSON."""
+    hub, rejected = load_bookings(path)
+
+    report = {
+        "valid_count": len(hub),
+        "rejected": rejected,
+        "total_charge": hub.total_revenue(),
+        "parcels": [parcel.to_dict() for parcel in hub]
+    }
+
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with output_path.open("w", encoding="utf-8") as file:
+        json.dump(report, file, indent=4, ensure_ascii=False)
+
+    print(f"Wrote {output} ({len(hub)} parcels)")
+# AI-assisted (ChatGPT)
 def main(argv=None):
     """Run the Vaigai Parcel Service CLI."""
     parser = argparse.ArgumentParser(
@@ -74,11 +94,16 @@ def main(argv=None):
     summary_parser = subparsers.add_parser("summary")
     summary_parser.add_argument("bookings")
 
-    args = parser.parse_args(argv)
+    export_parser = subparsers.add_parser("export")
+    export_parser.add_argument("bookings")
+    export_parser.add_argument("output")
 
+    args = parser.parse_args(argv)
     try:
         if args.command == "summary":
             summary_command(args.bookings)
+        elif args.command == "export":
+            export_command(args.bookings, args.output)
 
         return 0
 

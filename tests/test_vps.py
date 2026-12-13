@@ -671,3 +671,54 @@ def test_summary_cli_header_only(capsys, tmp_path):
         "Total charge: Rs 0",
         "By service: express=0, fragile=0, standard=0",
     ]
+
+
+# AI-assisted tests: export CLI command
+def test_export_cli_official_csv_and_nested_dir(capsys, tmp_path):
+    import json
+
+    out_file = tmp_path / "nested" / "dir" / "report.json"
+    exit_code = vps.main(["export", "data/bookings.csv", str(out_file)])
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert captured.out.strip() == f"Wrote {out_file} (11 parcels)"
+    assert out_file.exists()
+
+    data = json.loads(out_file.read_text(encoding="utf-8"))
+    assert set(data.keys()) == {"valid_count", "rejected", "total_charge", "parcels"}
+    assert data["valid_count"] == 11
+    assert data["total_charge"] == 2085
+    assert [r["line"] for r in data["rejected"]] == [5, 9, 10, 12, 13, 18, 20]
+    assert len(data["parcels"]) == 11
+    assert data["parcels"][0] == {
+        "parcel_id": "VPS1001",
+        "sender": "Sri Ganesh Stores",
+        "destination": "Madurai",
+        "weight_kg": 2.5,
+        "service": "standard",
+        "charge": 100,
+    }
+    assert data["parcels"][2]["parcel_id"] == "VPS1003"
+    assert data["parcels"][2]["sender"] == "Arul Pharma"
+
+
+def test_export_cli_missing_input(capsys, tmp_path):
+    out_file = tmp_path / "report.json"
+    exit_code = vps.main(["export", "missing.csv", str(out_file)])
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "Error: file not found: missing.csv" in captured.err
+    assert not out_file.exists()
+
+
+def test_export_cli_header_only(capsys, tmp_path):
+    import json
+
+    csv_file = tmp_path / "empty.csv"
+    csv_file.write_text("parcel_id,sender,destination,weight_kg,service\n", encoding="utf-8")
+    out_file = tmp_path / "report.json"
+    exit_code = vps.main(["export", str(csv_file), str(out_file)])
+    assert exit_code == 0
+    data = json.loads(out_file.read_text(encoding="utf-8"))
+    assert data == {"valid_count": 0, "rejected": [], "total_charge": 0, "parcels": []}
