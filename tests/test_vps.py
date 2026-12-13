@@ -493,3 +493,49 @@ def test_status_all_subclasses_inherit_transitions():
         assert p.status == "IN_TRANSIT"
         p.mark_returned()
         assert p.status == "RETURNED"
+
+
+# AI-assisted tests: make_parcel, to_dict, __repr__
+def test_make_parcel_service_types_and_normalization():
+    s = models.make_parcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5, "standard")
+    e = models.make_parcel("VPS1002", "Kaveri Textiles", "Thanjavur", 0.8, " EXPRESS ")
+    f = models.make_parcel("VPS1003", "Arul Pharma", "Karur", 12, "FrAgIlE")
+    assert isinstance(s, models.StandardParcel)
+    assert isinstance(e, models.ExpressParcel)
+    assert isinstance(f, models.FragileParcel)
+    assert s.charge() == 100
+    assert e.charge() == 90
+    assert f.charge() == 305
+
+
+def test_make_parcel_unknown_service_and_invalid_inputs():
+    with pytest.raises(ValueError, match="Unknown service: overnight"):
+        models.make_parcel("VPS1009", "Arul Pharma", "Ariyalur", 3, "overnight")
+    with pytest.raises(ValueError):
+        models.make_parcel("BADID", "Sender", "Madurai", 2.0, "standard")
+    with pytest.raises(ValueError):
+        models.make_parcel("VPS1001", "Sender", "Madurai", -1, "express")
+
+
+def test_to_dict_keys_and_values():
+    p = models.make_parcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5, "standard")
+    d = p.to_dict()
+    assert set(d.keys()) == {"parcel_id", "sender", "destination", "service", "weight_kg", "charge"}
+    assert d == {
+        "parcel_id": "VPS1001",
+        "sender": "Sri Ganesh Stores",
+        "destination": "Madurai",
+        "service": "standard",
+        "weight_kg": 2.5,
+        "charge": 100,
+    }
+
+
+def test_repr_readable_and_reflects_status():
+    p = models.make_parcel("VPS1002", "Kaveri Textiles", "Thanjavur", 0.8, "express")
+    assert "ExpressParcel" in repr(p)
+    assert "VPS1002" in repr(p)
+    assert "Thanjavur" in repr(p)
+    assert "BOOKED" in repr(p)
+    p.advance()
+    assert "IN_TRANSIT" in repr(p)

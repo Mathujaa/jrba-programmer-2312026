@@ -74,6 +74,26 @@ class Parcel:
         self.status = "RETURNED"
         self.history.append(self.status)
 
+    # AI-assisted (ChatGPT)
+    def to_dict(self):
+        """Return parcel details as a dictionary."""
+        return {
+            "parcel_id": self.parcel_id,
+            "sender": self.sender,
+            "destination": self.destination,
+            "service": self.service,
+            "weight_kg": self.weight_kg,
+            "charge": self.charge(),
+        }
+
+    def __repr__(self):
+        """Return a readable parcel representation."""
+        return (
+            f"{type(self).__name__}("
+            f"{self.parcel_id!r}, {self.destination!r}, "
+            f"{self.weight_kg} kg, {self.status})"
+        )
+
 
 class StandardParcel(Parcel):
     service = "standard"
@@ -94,3 +114,25 @@ class FragileParcel(StandardParcel):
 
     def charge(self):
         return super().charge() + 25
+
+
+# AI-assisted (ChatGPT)
+def make_parcel(parcel_id, sender, destination, weight_kg, service):
+    """Create a parcel based on the requested service."""
+    services = {
+        "standard": StandardParcel,
+        "express": ExpressParcel,
+        "fragile": FragileParcel
+    }
+
+    if not isinstance(service, str):
+        raise ValueError(f"Unknown service: {service}")
+
+    service_name = service.strip().lower()
+
+    if service_name not in services:
+        raise ValueError(f"Unknown service: {service}")
+
+    parcel_class = services[service_name]
+
+    return parcel_class(parcel_id, sender, destination, weight_kg)
