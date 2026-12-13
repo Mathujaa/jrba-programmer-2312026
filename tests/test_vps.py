@@ -796,3 +796,19 @@ def test_parse_amount_with_spaces():
 
 def test_parse_amount_large_with_comma():
     assert billing.parse_amount("Rs 12,500") == 12500
+
+
+# AI-assisted tests: billing discount_percent
+@pytest.mark.parametrize(
+    "amount,expected",
+    [
+        (4999, 0),
+        (5000, 5),
+        (5001, 5),
+        (19999, 5),
+        (20000, 10),
+        (20001, 10),
+    ],
+)
+def test_discount_percent_thresholds(amount, expected):
+    assert billing.discount_percent(amount) == expected
