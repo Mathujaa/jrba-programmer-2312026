@@ -196,3 +196,59 @@ def test_top_k_heaviest_equal_weights_reverse_ids():
 def test_top_k_heaviest_tie_at_boundary():
     parcels = [("VPS1013", 12), ("VPS1012", 18.4), ("VPS1003", 12)]
     assert algorithms.top_k_heaviest(parcels, 2) == ["VPS1012", "VPS1003"]
+
+
+# AI-assisted tests: build_graph
+def test_build_graph_empty():
+    assert algorithms.build_graph([]) == {}
+
+
+def test_build_graph_single_bidirectional_road():
+    graph = algorithms.build_graph([("Tiruchirappalli", "Thanjavur", 58)])
+    assert graph == {
+        "Tiruchirappalli": {"Thanjavur": 58},
+        "Thanjavur": {"Tiruchirappalli": 58},
+    }
+
+
+def test_build_graph_multiple_neighbours():
+    rows = [
+        ("Tiruchirappalli", "Thanjavur", 58),
+        ("Tiruchirappalli", "Karur", 80),
+    ]
+    graph = algorithms.build_graph(rows)
+    assert graph["Tiruchirappalli"] == {"Thanjavur": 58, "Karur": 80}
+    assert graph["Thanjavur"] == {"Tiruchirappalli": 58}
+    assert graph["Karur"] == {"Tiruchirappalli": 80}
+
+
+def test_build_graph_disconnected_networks():
+    rows = [
+        ("A", "B", 10),
+        ("C", "D", 20),
+    ]
+    graph = algorithms.build_graph(rows)
+    assert set(graph.keys()) == {"A", "B", "C", "D"}
+    assert graph["A"] == {"B": 10}
+    assert graph["C"] == {"D": 20}
+
+
+def test_build_graph_original_unchanged():
+    rows = [("A", "B", 10), ("B", "C", 15)]
+    algorithms.build_graph(rows)
+    assert rows == [("A", "B", 10), ("B", "C", 15)]
+
+
+def test_build_graph_official_roads_csv():
+    import csv
+
+    with open("data/roads.csv", newline="", encoding="utf-8") as f:
+        rows = [(r["from"], r["to"], int(r["km"])) for r in csv.DictReader(f)]
+
+    assert len(rows) == 15
+    graph = algorithms.build_graph(rows)
+    assert len(graph) == 12
+    assert sum(len(neighbours) for neighbours in graph.values()) == 30
+    assert graph["Tiruchirappalli"]["Thanjavur"] == 58
+    assert graph["Dindigul"]["Madurai"] == 65
+    assert graph["Ramanathapuram"]["Rameswaram"] == 55
