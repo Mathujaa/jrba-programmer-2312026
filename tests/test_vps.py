@@ -333,3 +333,49 @@ def test_shortest_route_original_graph_unchanged():
 def test_shortest_route_indirect_shorter_than_direct():
     graph = algorithms.build_graph([("A", "B", 10), ("A", "C", 2), ("C", "B", 3)])
     assert algorithms.shortest_route(graph, "A", "B") == (5, ["A", "C", "B"])
+
+
+# AI-assisted tests: Parcel base class validation
+def test_parcel_validation_valid_creation_and_stripping():
+    p = models.Parcel("VPS1001", "  Sri Ganesh Stores  ", "  Madurai ", 2.5)
+    assert p.parcel_id == "VPS1001"
+    assert p.sender == "Sri Ganesh Stores"
+    assert p.destination == "Madurai"
+    assert p.weight_kg == 2.5
+    assert p.status == "BOOKED"
+    assert p.history == ["BOOKED"]
+
+
+def test_parcel_validation_invalid_ids():
+    for bad_id in ["VP1001", "VPS101", "VPS10001", "VPS10A1", "vps1001", "", 1001]:
+        with pytest.raises(ValueError):
+            models.Parcel(bad_id, "Sender", "Madurai", 2.0)
+
+
+def test_parcel_validation_empty_sender_and_destination():
+    for bad in ["", "   ", "\t\n"]:
+        with pytest.raises(ValueError):
+            models.Parcel("VPS1001", bad, "Madurai", 2.0)
+        with pytest.raises(ValueError):
+            models.Parcel("VPS1001", "Sender", bad, 2.0)
+
+
+def test_parcel_validation_invalid_weight_types_and_ranges():
+    for bad_weight in [True, False, "2.5", 0, -2, 30.1, float("nan"), float("inf"), float("-inf")]:
+        with pytest.raises(ValueError):
+            models.Parcel("VPS1001", "Sender", "Madurai", bad_weight)
+
+
+def test_parcel_validation_exact_30_kg_and_billable_rounding():
+    assert models.Parcel("VPS1001", "Sender", "Madurai", 30).billable_kg() == 30
+    assert models.Parcel("VPS1002", "Sender", "Madurai", 0.4).billable_kg() == 1
+    assert models.Parcel("VPS1003", "Sender", "Madurai", 2.5).billable_kg() == 3
+    assert models.Parcel("VPS1004", "Sender", "Madurai", 12).billable_kg() == 12
+
+
+def test_parcel_validation_independent_history_lists():
+    p1 = models.Parcel("VPS1001", "Sender A", "Madurai", 2.0)
+    p2 = models.Parcel("VPS1002", "Sender B", "Karur", 3.0)
+    p1.history.append("IN_TRANSIT")
+    assert p1.history == ["BOOKED", "IN_TRANSIT"]
+    assert p2.history == ["BOOKED"]
