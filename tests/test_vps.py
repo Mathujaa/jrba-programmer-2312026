@@ -722,3 +722,48 @@ def test_export_cli_header_only(capsys, tmp_path):
     assert exit_code == 0
     data = json.loads(out_file.read_text(encoding="utf-8"))
     assert data == {"valid_count": 0, "rejected": [], "total_charge": 0, "parcels": []}
+
+
+# AI-assisted tests: route CLI command
+def test_route_cli_valid_and_disconnected(capsys):
+    code1 = vps.main(["route", "Tiruchirappalli", "Madurai"])
+    out1 = capsys.readouterr().out.strip()
+    assert code1 == 0
+    assert out1 == "Tiruchirappalli -> Dindigul -> Madurai (165 km)"
+
+    code2 = vps.main(["route", "Tiruchirappalli", "Rameswaram"])
+    out2 = capsys.readouterr().out.strip()
+    assert code2 == 0
+    assert out2 == "No route from Tiruchirappalli to Rameswaram"
+
+    code3 = vps.main(["route", "Madurai", "Madurai"])
+    out3 = capsys.readouterr().out.strip()
+    assert code3 == 0
+    assert out3 == "Madurai (0 km)"
+
+
+def test_route_cli_unknown_towns_and_missing_roads(capsys):
+    code1 = vps.main(["route", "Trichy", "Madurai"])
+    cap1 = capsys.readouterr()
+    assert code1 == 1
+    assert cap1.out == ""
+    assert cap1.err.strip() == "Error: Unknown town: Trichy"
+
+    code2 = vps.main(["route", "Madurai", "Atlantis"])
+    cap2 = capsys.readouterr()
+    assert code2 == 1
+    assert cap2.err.strip() == "Error: Unknown town: Atlantis"
+
+    code3 = vps.main(["route", "Madurai", "Karur", "--roads", "missing_roads.csv"])
+    cap3 = capsys.readouterr()
+    assert code3 == 1
+    assert cap3.err.strip() == "Error: file not found: missing_roads.csv"
+
+
+def test_route_cli_custom_roads(capsys, tmp_path):
+    roads_file = tmp_path / "custom_roads.csv"
+    roads_file.write_text("from,to,km\nA,B,10\nB,C,15\nA,C,40\n", encoding="utf-8")
+    code = vps.main(["route", "A", "C", "--roads", str(roads_file)])
+    out = capsys.readouterr().out.strip()
+    assert code == 0
+    assert out == "A -> B -> C (25 km)"

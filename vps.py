@@ -6,6 +6,7 @@ import sys
 from collections import Counter
 import json
 from pathlib import Path
+from algorithms import build_graph, shortest_route
 def load_bookings(path):
     """Load valid bookings and collect rejected rows."""
     hub = Hub("Vaigai Parcel Service")
@@ -81,6 +82,28 @@ def export_command(path, output):
 
     print(f"Wrote {output} ({len(hub)} parcels)")
 # AI-assisted (ChatGPT)
+def route_command(start, end, roads):
+    """Display the shortest route between two towns."""
+    rows = []
+
+    with open(roads, newline="", encoding="utf-8-sig") as file:
+        reader = csv.DictReader(file)
+
+        for row in reader:
+            rows.append((
+                row["from"].strip(),
+                row["to"].strip(),
+                int(row["km"])
+            ))
+
+    graph = build_graph(rows)
+    distance, path = shortest_route(graph, start, end)
+
+    if distance is None:
+        print(f"No route from {start} to {end}")
+    else:
+        print(f"{' -> '.join(path)} ({distance} km)")
+# AI-assisted (ChatGPT)
 def main(argv=None):
     """Run the Vaigai Parcel Service CLI."""
     parser = argparse.ArgumentParser(
@@ -97,6 +120,12 @@ def main(argv=None):
     export_parser = subparsers.add_parser("export")
     export_parser.add_argument("bookings")
     export_parser.add_argument("output")
+    route_parser = subparsers.add_parser("route")
+    route_parser.add_argument("start")
+    route_parser.add_argument("end")
+    route_parser.add_argument(
+        "--roads", default="data/roads.csv"
+    )
 
     args = parser.parse_args(argv)
     try:
@@ -104,7 +133,8 @@ def main(argv=None):
             summary_command(args.bookings)
         elif args.command == "export":
             export_command(args.bookings, args.output)
-
+        elif args.command == "route":
+            route_command(args.start, args.end, args.roads)
         return 0
 
     except FileNotFoundError as exc:
