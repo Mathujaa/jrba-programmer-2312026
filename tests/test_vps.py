@@ -379,3 +379,49 @@ def test_parcel_validation_independent_history_lists():
     p1.history.append("IN_TRANSIT")
     assert p1.history == ["BOOKED", "IN_TRANSIT"]
     assert p2.history == ["BOOKED"]
+
+
+# AI-assisted tests: pricing subclasses
+def test_pricing_standard_2_5_kg():
+    p = models.StandardParcel("VPS1001", "Sri Ganesh Stores", "Madurai", 2.5)
+    assert p.charge() == 100
+
+
+def test_pricing_express_0_8_kg():
+    p = models.ExpressParcel("VPS1002", "Kaveri Textiles", "Thanjavur", 0.8)
+    assert p.charge() == 90
+
+
+def test_pricing_fragile_12_kg():
+    p = models.FragileParcel("VPS1003", "Arul Pharma", "Karur", 12)
+    assert p.charge() == 305
+
+
+def test_pricing_standard_30_kg():
+    p = models.StandardParcel("VPS1007", "Sri Ganesh Stores", "Namakkal", 30)
+    assert p.charge() == 640
+
+
+def test_pricing_fractional_and_whole_weights():
+    assert models.StandardParcel("VPS1013", "Thendral Books", "Tiruchirappalli", 0.4).charge() == 60
+    assert models.StandardParcel("VPS1014", "Lakshmi Electricals", "Thanjavur", 2).charge() == 80
+
+
+def test_pricing_inheritance_and_service_attributes():
+    s = models.StandardParcel("VPS1001", "Sender", "Madurai", 2.0)
+    e = models.ExpressParcel("VPS1002", "Sender", "Madurai", 2.0)
+    f = models.FragileParcel("VPS1003", "Sender", "Madurai", 2.0)
+    assert isinstance(f, models.StandardParcel)
+    assert isinstance(f, models.Parcel)
+    assert s.service == "standard"
+    assert e.service == "express"
+    assert f.service == "fragile"
+    assert f.charge() == s.charge() + 25
+
+
+def test_pricing_subclasses_inherit_validation():
+    for cls in (models.StandardParcel, models.ExpressParcel, models.FragileParcel):
+        with pytest.raises(ValueError):
+            cls("BADID", "Sender", "Madurai", 2.0)
+        with pytest.raises(ValueError):
+            cls("VPS1001", "Sender", "Madurai", 35)

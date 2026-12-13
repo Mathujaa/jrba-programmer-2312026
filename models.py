@@ -46,3 +46,23 @@ class Parcel:
     def charge(self):
         """Calculate the charge in the subclass."""
         raise NotImplementedError("Subclasses must implement charge()")
+    # AI-assisted (ChatGPT)
+class StandardParcel(Parcel):
+    service = "standard"
+
+    def charge(self):
+        return 40 + 20 * self.billable_kg()
+
+
+class ExpressParcel(Parcel):
+    service = "express"
+
+    def charge(self):
+        return 60 + 30 * self.billable_kg()
+
+
+class FragileParcel(StandardParcel):
+    service = "fragile"
+
+    def charge(self):
+        return super().charge() + 25
