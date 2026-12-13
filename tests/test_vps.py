@@ -783,3 +783,16 @@ def test_chargeable_weight_volumetric_higher():
 
 def test_chargeable_weight_actual_higher():
     assert billing.chargeable_weight(7.2, 10, 10, 10) == 8
+
+
+# AI-assisted tests: billing parse_amount
+def test_parse_amount_with_comma():
+    assert billing.parse_amount("Rs 1,250") == 1250
+
+
+def test_parse_amount_with_spaces():
+    assert billing.parse_amount(" 980 ") == 980
+
+
+def test_parse_amount_large_with_comma():
+    assert billing.parse_amount("Rs 12,500") == 12500
