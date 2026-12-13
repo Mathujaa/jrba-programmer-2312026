@@ -57,3 +57,50 @@ def test_binary_search_string_parcel_ids():
     assert algorithms.binary_search(ids, "VPS1001") == 0
     assert algorithms.binary_search(ids, "VPS1008") == 3
     assert algorithms.binary_search(ids, "VPS1003") == -1
+
+
+# AI-assisted tests: merge_sort
+def test_merge_sort_empty_list():
+    assert algorithms.merge_sort([]) == []
+
+
+def test_merge_sort_single_element():
+    assert algorithms.merge_sort([42]) == [42]
+
+
+def test_merge_sort_reverse_sorted():
+    assert algorithms.merge_sort([5, 4, 3, 2, 1]) == [1, 2, 3, 4, 5]
+
+
+def test_merge_sort_duplicate_numbers():
+    assert algorithms.merge_sort([42, 7, 19, 7, 3, 25]) == [3, 7, 7, 19, 25, 42]
+
+
+def test_merge_sort_original_unchanged_and_new_object():
+    original = [42, 7, 19, 7, 3, 25]
+    result = algorithms.merge_sort(original)
+    assert original == [42, 7, 19, 7, 3, 25]
+    assert result is not original
+
+
+def test_merge_sort_custom_key():
+    words = ["banana", "fig", "apple", "kiwi"]
+    assert algorithms.merge_sort(words, key=len) == ["fig", "kiwi", "apple", "banana"]
+
+
+def test_merge_sort_stability_with_equal_destinations():
+    parcels = [
+        ("VPS1003", "Karur"),
+        ("VPS1001", "Madurai"),
+        ("VPS1002", "Thanjavur"),
+        ("VPS1011", "Madurai"),
+        ("VPS1005", "Kumbakonam"),
+    ]
+    sorted_parcels = algorithms.merge_sort(parcels, key=lambda p: p[1])
+    assert sorted_parcels == [
+        ("VPS1003", "Karur"),
+        ("VPS1005", "Kumbakonam"),
+        ("VPS1001", "Madurai"),
+        ("VPS1011", "Madurai"),
+        ("VPS1002", "Thanjavur"),
+    ]
