@@ -589,3 +589,50 @@ def test_hub_duplicate_rejection_and_destination_order():
 
     assert hub.find("VPS1002") is p2
     assert hub.parcels_for("Madurai") == [p1, p3]
+
+
+# AI-assisted tests: load_bookings
+def test_load_bookings_official_csv():
+    hub, rejected = vps.load_bookings("data/bookings.csv")
+    assert len(hub) == 11
+    assert len(rejected) == 7
+    assert [r["line"] for r in rejected] == [5, 9, 10, 12, 13, 18, 20]
+    for r in rejected:
+        assert "line" in r and "reason" in r and r["reason"]
+
+    assert hub.total_revenue() == 2085
+    service_counts = {}
+    for p in hub:
+        service_counts[p.service] = service_counts.get(p.service, 0) + 1
+    assert service_counts == {"standard": 4, "express": 4, "fragile": 3}
+
+    assert hub.find("VPS1003").sender == "Arul Pharma"
+    assert hub.find("VPS1011").weight_kg == 9.1
+
+
+def test_load_bookings_header_only(tmp_path):
+    csv_file = tmp_path / "empty.csv"
+    csv_file.write_text("parcel_id,sender,destination,weight_kg,service\n", encoding="utf-8")
+    hub, rejected = vps.load_bookings(csv_file)
+    assert len(hub) == 0
+    assert rejected == []
+
+
+def test_load_bookings_edge_cases(tmp_path):
+    csv_file = tmp_path / "mixed.csv"
+    csv_file.write_text(
+        "parcel_id,sender,destination,weight_kg,service\n"
+        "\n"
+        "VPS1001,Sender A,Madurai,2.0\n"
+        "VPS1002,Sender B,Karur,abc,standard\n"
+        ",,,,\n"
+        "VPS1003,Sender C,Madurai,2.0,standard\n"
+        "VPS1003,Sender D,Karur,3.0,express\n"
+        "VPS1004,Sender E,Thanjavur,1.0,standard\n",
+        encoding="utf-8",
+    )
+    hub, rejected = vps.load_bookings(csv_file)
+    assert len(hub) == 2
+    assert hub.find("VPS1003") is not None
+    assert hub.find("VPS1004") is not None
+    assert [r["line"] for r in rejected] == [3, 4, 5, 7]
