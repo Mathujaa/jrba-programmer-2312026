@@ -104,3 +104,45 @@ def test_merge_sort_stability_with_equal_destinations():
         ("VPS1011", "Madurai"),
         ("VPS1002", "Thanjavur"),
     ]
+
+
+# AI-assisted tests: find_duplicates
+def test_find_duplicates_empty():
+    assert algorithms.find_duplicates([]) == []
+
+
+def test_find_duplicates_none():
+    assert algorithms.find_duplicates(["VPS1001", "VPS1002", "VPS1003"]) == []
+
+
+def test_find_duplicates_single():
+    assert algorithms.find_duplicates(["VPS1002", "VPS1001", "VPS1002"]) == ["VPS1002"]
+
+
+def test_find_duplicates_triple_and_unsorted():
+    ids = ["VPS1002", "VPS1005", "VPS1002", "VPS1009", "VPS1005", "VPS1002", "VPS1001"]
+    assert algorithms.find_duplicates(ids) == ["VPS1002", "VPS1005"]
+
+
+def test_find_duplicates_original_unchanged():
+    ids = ["VPS1005", "VPS1002", "VPS1005"]
+    algorithms.find_duplicates(ids)
+    assert ids == ["VPS1005", "VPS1002", "VPS1005"]
+
+
+def test_find_duplicates_boundaries():
+    ids = ["VPS9999", "VPS0000", "VPS9999", "VPS0000"]
+    assert algorithms.find_duplicates(ids) == ["VPS0000", "VPS9999"]
+
+
+def test_find_duplicates_nonstandard_short():
+    assert algorithms.find_duplicates(["A", "B", "A"]) == ["A"]
+
+
+def test_find_duplicates_nonstandard_alphanumeric():
+    assert algorithms.find_duplicates(["ABC123", "ABC123"]) == ["ABC123"]
+
+
+def test_find_duplicates_mixed_standard_and_nonstandard():
+    ids = ["VPS1005", "ABC123", "VPS1002", "VPS1005", "ABC123", "A", "A"]
+    assert algorithms.find_duplicates(ids) == ["A", "ABC123", "VPS1005"]

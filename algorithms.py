@@ -48,3 +48,32 @@ def _merge(left, right, key):
     result.extend(right[j:])
 
     return result
+    
+# AI-assisted
+def find_duplicates(ids):
+    """Return repeated parcel IDs once in ascending order."""
+    counts = {}
+    has_nonstandard = False
+
+    for parcel_id in ids:
+        counts[parcel_id] = counts.get(parcel_id, 0) + 1
+        if not (
+            isinstance(parcel_id, str)
+            and len(parcel_id) == 7
+            and parcel_id.startswith("VPS")
+            and parcel_id[3:].isdigit()
+        ):
+            has_nonstandard = True
+
+    if has_nonstandard:
+        duplicates = [parcel_id for parcel_id, count in counts.items() if count > 1]
+        return merge_sort(duplicates)
+
+    result = []
+    for number in range(10000):
+        parcel_id = f"VPS{number:04d}"
+
+        if counts.get(parcel_id, 0) > 1:
+            result.append(parcel_id)
+
+    return result
