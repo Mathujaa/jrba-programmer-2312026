@@ -636,3 +636,38 @@ def test_load_bookings_edge_cases(tmp_path):
     assert hub.find("VPS1003") is not None
     assert hub.find("VPS1004") is not None
     assert [r["line"] for r in rejected] == [3, 4, 5, 7]
+
+
+# AI-assisted tests: summary CLI command
+def test_summary_cli_exact_output(capsys):
+    exit_code = vps.main(["summary", "data/bookings.csv"])
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert captured.out.splitlines() == [
+        "Valid bookings: 11",
+        "Rejected rows: 7",
+        "Total charge: Rs 2085",
+        "By service: express=4, fragile=3, standard=4",
+    ]
+
+
+def test_summary_cli_missing_file(capsys):
+    exit_code = vps.main(["summary", "missing.csv"])
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert captured.out == ""
+    assert captured.err.strip() == "Error: file not found: missing.csv"
+
+
+def test_summary_cli_header_only(capsys, tmp_path):
+    csv_file = tmp_path / "empty.csv"
+    csv_file.write_text("parcel_id,sender,destination,weight_kg,service\n", encoding="utf-8")
+    exit_code = vps.main(["summary", str(csv_file)])
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert captured.out.splitlines() == [
+        "Valid bookings: 0",
+        "Rejected rows: 0",
+        "Total charge: Rs 0",
+        "By service: express=0, fragile=0, standard=0",
+    ]

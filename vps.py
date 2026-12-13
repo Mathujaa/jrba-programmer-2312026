@@ -1,7 +1,9 @@
 # AI-assisted (ChatGPT)
 import csv
 from models import Hub, make_parcel
-
+import argparse
+import sys
+from collections import Counter
 
 def load_bookings(path):
     """Load valid bookings and collect rejected rows."""
@@ -43,4 +45,54 @@ def load_bookings(path):
                 })
 
     return hub, rejected
-    
+# AI-assisted (ChatGPT)
+def summary_command(path):
+    """Display the booking summary."""
+    hub, rejected = load_bookings(path)
+
+    counts = Counter(parcel.service for parcel in hub)
+
+    print(f"Valid bookings: {len(hub)}")
+    print(f"Rejected rows: {len(rejected)}")
+    print(f"Total charge: Rs {hub.total_revenue()}")
+    print(
+        f"By service: express={counts['express']}, "
+        f"fragile={counts['fragile']}, "
+        f"standard={counts['standard']}"
+    )
+# AI-assisted (ChatGPT)
+def main(argv=None):
+    """Run the Vaigai Parcel Service CLI."""
+    parser = argparse.ArgumentParser(
+        description="Vaigai Parcel Service"
+    )
+
+    subparsers = parser.add_subparsers(
+        dest="command", required=True
+    )
+
+    summary_parser = subparsers.add_parser("summary")
+    summary_parser.add_argument("bookings")
+
+    args = parser.parse_args(argv)
+
+    try:
+        if args.command == "summary":
+            summary_command(args.bookings)
+
+        return 0
+
+    except FileNotFoundError as exc:
+        print(
+            f"Error: file not found: {exc.filename}",
+            file=sys.stderr
+        )
+        return 1
+
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
