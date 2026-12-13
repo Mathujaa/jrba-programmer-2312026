@@ -46,7 +46,35 @@ class Parcel:
     def charge(self):
         """Calculate the charge in the subclass."""
         raise NotImplementedError("Subclasses must implement charge()")
+
     # AI-assisted (ChatGPT)
+    def advance(self):
+        """Move the parcel to the next delivery status."""
+        transitions = {
+            "BOOKED": "IN_TRANSIT",
+            "IN_TRANSIT": "OUT_FOR_DELIVERY",
+            "OUT_FOR_DELIVERY": "DELIVERED",
+        }
+
+        if self.status not in transitions:
+            raise InvalidStatusError(
+                f"Cannot advance from {self.status}"
+            )
+
+        self.status = transitions[self.status]
+        self.history.append(self.status)
+
+    def mark_returned(self):
+        """Mark an eligible parcel as returned."""
+        if self.status not in ("IN_TRANSIT", "OUT_FOR_DELIVERY"):
+            raise InvalidStatusError(
+                f"Cannot return from {self.status}"
+            )
+
+        self.status = "RETURNED"
+        self.history.append(self.status)
+
+
 class StandardParcel(Parcel):
     service = "standard"
 

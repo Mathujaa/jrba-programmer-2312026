@@ -425,3 +425,71 @@ def test_pricing_subclasses_inherit_validation():
             cls("BADID", "Sender", "Madurai", 2.0)
         with pytest.raises(ValueError):
             cls("VPS1001", "Sender", "Madurai", 35)
+
+
+# AI-assisted tests: parcel status transitions
+def test_status_initial_and_full_advance_history():
+    p = models.StandardParcel("VPS1001", "Sender", "Madurai", 2.0)
+    assert p.status == "BOOKED"
+    assert p.history == ["BOOKED"]
+
+    p.advance()
+    assert p.status == "IN_TRANSIT"
+    p.advance()
+    assert p.status == "OUT_FOR_DELIVERY"
+    p.advance()
+    assert p.status == "DELIVERED"
+    assert p.history == ["BOOKED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"]
+
+
+def test_status_return_from_in_transit_and_out_for_delivery():
+    p1 = models.ExpressParcel("VPS1002", "Sender", "Karur", 1.5)
+    p1.advance()
+    p1.mark_returned()
+    assert p1.status == "RETURNED"
+    assert p1.history == ["BOOKED", "IN_TRANSIT", "RETURNED"]
+
+    p2 = models.FragileParcel("VPS1003", "Sender", "Karur", 3.0)
+    p2.advance()
+    p2.advance()
+    p2.mark_returned()
+    assert p2.status == "RETURNED"
+    assert p2.history == ["BOOKED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "RETURNED"]
+
+
+def test_status_invalid_transitions_raise_and_preserve_state():
+    p_booked = models.StandardParcel("VPS1001", "Sender", "Madurai", 2.0)
+    with pytest.raises(models.InvalidStatusError):
+        p_booked.mark_returned()
+    assert p_booked.status == "BOOKED"
+    assert p_booked.history == ["BOOKED"]
+
+    p_delivered = models.StandardParcel("VPS1002", "Sender", "Madurai", 2.0)
+    p_delivered.advance()
+    p_delivered.advance()
+    p_delivered.advance()
+    with pytest.raises(models.InvalidStatusError):
+        p_delivered.advance()
+    with pytest.raises(models.InvalidStatusError):
+        p_delivered.mark_returned()
+    assert p_delivered.status == "DELIVERED"
+    assert p_delivered.history == ["BOOKED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED"]
+
+    p_returned = models.StandardParcel("VPS1003", "Sender", "Madurai", 2.0)
+    p_returned.advance()
+    p_returned.mark_returned()
+    with pytest.raises(models.InvalidStatusError):
+        p_returned.advance()
+    with pytest.raises(models.InvalidStatusError):
+        p_returned.mark_returned()
+    assert p_returned.status == "RETURNED"
+    assert p_returned.history == ["BOOKED", "IN_TRANSIT", "RETURNED"]
+
+
+def test_status_all_subclasses_inherit_transitions():
+    for cls in (models.StandardParcel, models.ExpressParcel, models.FragileParcel):
+        p = cls("VPS1001", "Sender", "Madurai", 2.0)
+        p.advance()
+        assert p.status == "IN_TRANSIT"
+        p.mark_returned()
+        assert p.status == "RETURNED"
