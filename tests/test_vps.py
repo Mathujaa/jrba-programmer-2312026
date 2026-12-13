@@ -812,3 +812,28 @@ def test_parse_amount_large_with_comma():
 )
 def test_discount_percent_thresholds(amount, expected):
     assert billing.discount_percent(amount) == expected
+
+
+# AI-assisted tests: billing add_line
+def test_add_line_separate_default_calls_do_not_share_state():
+    first = billing.add_line("Parcel VPS1001", 100)
+    second = billing.add_line("Parcel VPS1002", 90)
+    assert second == [{"description": "Parcel VPS1002", "amount": 90}]
+
+
+def test_add_line_separate_default_calls_return_different_objects():
+    first = billing.add_line("Parcel VPS1001", 100)
+    second = billing.add_line("Parcel VPS1002", 90)
+    assert first is not second
+
+
+def test_add_line_explicit_list_accumulates():
+    invoice = []
+    res1 = billing.add_line("Parcel VPS1001", 100, invoice)
+    res2 = billing.add_line("Parcel VPS1002", 90, invoice)
+    assert res1 is invoice
+    assert res2 is invoice
+    assert invoice == [
+        {"description": "Parcel VPS1001", "amount": 100},
+        {"description": "Parcel VPS1002", "amount": 90},
+    ]
