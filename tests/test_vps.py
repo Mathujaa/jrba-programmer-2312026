@@ -252,3 +252,84 @@ def test_build_graph_official_roads_csv():
     assert graph["Tiruchirappalli"]["Thanjavur"] == 58
     assert graph["Dindigul"]["Madurai"] == 65
     assert graph["Ramanathapuram"]["Rameswaram"] == 55
+
+
+# AI-assisted tests: shortest_route
+def _load_official_graph():
+    import csv
+
+    with open("data/roads.csv", newline="", encoding="utf-8") as f:
+        rows = [(r["from"], r["to"], int(r["km"])) for r in csv.DictReader(f)]
+    return algorithms.build_graph(rows)
+
+
+def test_shortest_route_tiruchirappalli_to_madurai():
+    graph = _load_official_graph()
+    assert algorithms.shortest_route(graph, "Tiruchirappalli", "Madurai") == (
+        165,
+        ["Tiruchirappalli", "Dindigul", "Madurai"],
+    )
+
+
+def test_shortest_route_tiruchirappalli_to_kumbakonam():
+    graph = _load_official_graph()
+    assert algorithms.shortest_route(graph, "Tiruchirappalli", "Kumbakonam") == (
+        98,
+        ["Tiruchirappalli", "Thanjavur", "Kumbakonam"],
+    )
+
+
+def test_shortest_route_karur_to_kumbakonam():
+    graph = _load_official_graph()
+    assert algorithms.shortest_route(graph, "Karur", "Kumbakonam") == (
+        178,
+        ["Karur", "Tiruchirappalli", "Thanjavur", "Kumbakonam"],
+    )
+
+
+def test_shortest_route_madurai_to_ariyalur():
+    graph = _load_official_graph()
+    assert algorithms.shortest_route(graph, "Madurai", "Ariyalur") == (
+        260,
+        ["Madurai", "Dindigul", "Tiruchirappalli", "Perambalur", "Ariyalur"],
+    )
+
+
+def test_shortest_route_disconnected():
+    graph = _load_official_graph()
+    assert algorithms.shortest_route(graph, "Tiruchirappalli", "Rameswaram") == (None, [])
+
+
+def test_shortest_route_same_town():
+    graph = _load_official_graph()
+    assert algorithms.shortest_route(graph, "Madurai", "Madurai") == (0, ["Madurai"])
+
+
+def test_shortest_route_unknown_start():
+    graph = _load_official_graph()
+    with pytest.raises(ValueError, match="Unknown town: Trichy"):
+        algorithms.shortest_route(graph, "Trichy", "Madurai")
+
+
+def test_shortest_route_unknown_end():
+    graph = _load_official_graph()
+    with pytest.raises(ValueError, match="Unknown town: Atlantis"):
+        algorithms.shortest_route(graph, "Madurai", "Atlantis")
+
+
+def test_shortest_route_same_unknown_town():
+    graph = _load_official_graph()
+    with pytest.raises(ValueError, match="Unknown town: Trichy"):
+        algorithms.shortest_route(graph, "Trichy", "Trichy")
+
+
+def test_shortest_route_original_graph_unchanged():
+    graph = _load_official_graph()
+    snapshot = {k: dict(v) for k, v in graph.items()}
+    algorithms.shortest_route(graph, "Tiruchirappalli", "Madurai")
+    assert graph == snapshot
+
+
+def test_shortest_route_indirect_shorter_than_direct():
+    graph = algorithms.build_graph([("A", "B", 10), ("A", "C", 2), ("C", "B", 3)])
+    assert algorithms.shortest_route(graph, "A", "B") == (5, ["A", "C", "B"])

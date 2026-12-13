@@ -99,3 +99,53 @@ def build_graph(rows):
         graph[town_b][town_a] = km
 
     return graph
+import heapq
+
+
+# AI-assisted (ChatGPT)
+def shortest_route(graph, start, end):
+    """Find the shortest route using Dijkstra's algorithm."""
+    if start not in graph:
+        raise ValueError(f"Unknown town: {start}")
+
+    if end not in graph:
+        raise ValueError(f"Unknown town: {end}")
+
+    if start == end:
+        return (0, [start])
+
+    pq = [(0, start)]
+    distances = {start: 0}
+    predecessors = {}
+
+    while pq:
+        current_dist, town = heapq.heappop(pq)
+
+        if current_dist > distances[town]:
+            continue
+
+        if town == end:
+            break
+
+        for neighbour, weight in graph[town].items():
+            new_dist = current_dist + weight
+
+            if new_dist < distances.get(neighbour, float("inf")):
+                distances[neighbour] = new_dist
+                predecessors[neighbour] = town
+                heapq.heappush(pq, (new_dist, neighbour))
+
+    if end not in distances:
+        return (None, [])
+
+    path = []
+    current = end
+
+    while current != start:
+        path.append(current)
+        current = predecessors[current]
+
+    path.append(start)
+    path.reverse()
+
+    return (distances[end], path)
